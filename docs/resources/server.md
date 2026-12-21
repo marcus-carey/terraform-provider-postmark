@@ -53,12 +53,13 @@ resource "postmark_server" "example" {
 - `post_first_open_only` (Boolean) If set to true, only the first open by a particular recipient will initiate the open webhook. Any subsequent opens of the same email by the same recipient will not initiate the webhook.
 - `raw_email_enabled` (Boolean) When enabled, the raw email content will be included with inbound webhook payloads under the RawEmail key.
 - `smtp_api_activated` (Boolean) Specifies whether or not SMTP is enabled on this server.
+- `store_api_tokens` (Boolean) Whether to save the server's API tokens in `api_tokens`, and so in Terraform state. Set false to keep them out of state, and read a token during apply with the `postmark_server_token` ephemeral resource instead. Defaults to true.
 - `track_links` (String) Indicates if all emails being sent through this server should have link tracking enabled for links in their HTML or Text bodies. Possible options - 'None', 'HtmlAndText', 'HtmlOnly', 'TextOnly'
 - `track_opens` (Boolean) Indicates if all emails being sent through this server have open tracking enabled.
 
 ### Read-Only
 
-- `api_tokens` (List of String, Sensitive) List of API tokens associated with server.
+- `api_tokens` (List of String, Sensitive) List of API tokens associated with server. Null when `store_api_tokens` is false.
 - `id` (String) ID of server
 - `inbound_address` (String) Inbound email address
 - `inbound_hash` (String, Sensitive) The inbound hash of your inbound email address.

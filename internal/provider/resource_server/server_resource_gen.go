@@ -24,8 +24,8 @@ func ServerResourceSchema(ctx context.Context) schema.Schema {
 				ElementType:         types.StringType,
 				Computed:            true,
 				Sensitive:           true,
-				Description:         "List of API tokens associated with server.",
-				MarkdownDescription: "List of API tokens associated with server.",
+				Description:         "List of API tokens associated with server. Null when `store_api_tokens` is false.",
+				MarkdownDescription: "List of API tokens associated with server. Null when `store_api_tokens` is false.",
 				PlanModifiers: []planmodifier.List{
 					listplanmodifier.UseStateForUnknown(),
 				},
@@ -158,6 +158,13 @@ func ServerResourceSchema(ctx context.Context) schema.Schema {
 				MarkdownDescription: "Specifies whether or not SMTP is enabled on this server.",
 				Default:             booldefault.StaticBool(false),
 			},
+			"store_api_tokens": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Description:         "Whether to save the server's API tokens in `api_tokens`, and so in Terraform state. Set false to keep them out of state, and read a token during apply with the `postmark_server_token` ephemeral resource instead. Defaults to true.",
+				MarkdownDescription: "Whether to save the server's API tokens in `api_tokens`, and so in Terraform state. Set false to keep them out of state, and read a token during apply with the `postmark_server_token` ephemeral resource instead. Defaults to true.",
+				Default:             booldefault.StaticBool(true),
+			},
 			"track_links": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
@@ -201,6 +208,7 @@ type ServerModel struct {
 	RawEmailEnabled            types.Bool   `tfsdk:"raw_email_enabled"`
 	ServerLink                 types.String `tfsdk:"server_link"`
 	SmtpApiActivated           types.Bool   `tfsdk:"smtp_api_activated"`
+	StoreApiTokens             types.Bool   `tfsdk:"store_api_tokens"`
 	TrackLinks                 types.String `tfsdk:"track_links"`
 	TrackOpens                 types.Bool   `tfsdk:"track_opens"`
 }

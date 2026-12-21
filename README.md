@@ -9,6 +9,20 @@ This provider uses the Postmark API facilitated by the community library [Postma
 - [x] Sender Signatures [resource.tf](examples/resources/postmark_sender_signature/resource.tf)
 - [x] Domains [resource.tf](examples/resources/postmark_domain/resource.tf)
 - [x] Webhooks [resource.tf](examples/resources/postmark_webhook/resource.tf)
+- [x] Server token (ephemeral) [ephemeral-resource.tf](examples/ephemeral-resources/postmark_server_token/ephemeral-resource.tf)
+
+### Keeping server tokens out of state
+
+Postmark creates a server's first API token along with the server, and `postmark_server`
+saves its tokens in `api_tokens`, so they end up in Terraform state. To keep them out (Terraform 1.10+):
+
+1. Set `store_api_tokens = false` on the `postmark_server`. `api_tokens` is then null.
+2. Read the token during apply with the `postmark_server_token` ephemeral resource, and pass it
+   only to an ephemeral context, such as a write-only argument (Terraform 1.11+). The example
+   above stores it in Google Secret Manager with `secret_data_wo`.
+
+A server imported with `terraform import` has its tokens in state until the next apply.
+The `postmark_server` data source and `postmark_webhook`'s `server_api_token` still store a token in state.
 
 ### Roadmap
 - [ ] Templates

@@ -1135,7 +1135,7 @@
 						"list": {
 							"computed_optional_required": "computed",
 							"sensitive": true,
-							"description": "List of API tokens associated with server.",
+							"description": "List of API tokens associated with server. Null when `store_api_tokens` is false.",
 							"element_type": {
 								"string": {}
 							},
@@ -1151,6 +1151,16 @@
 									}
 								}
 							]
+						}
+					},
+					{
+						"name": "store_api_tokens",
+						"bool": {
+							"computed_optional_required": "computed_optional",
+							"description": "Whether to save the server's API tokens in `api_tokens`, and so in Terraform state. Set false to keep them out of state, and read a token during apply with the `postmark_server_token` ephemeral resource instead. Defaults to true.",
+							"default": {
+								"static": true
+							}
 						}
 					},
 					{
