@@ -18,8 +18,9 @@ saves its tokens in `api_tokens`, so they end up in Terraform state. To keep the
 
 1. Set `store_api_tokens = false` on the `postmark_server`. `api_tokens` is then null.
 2. Read the token during apply with the `postmark_server_token` ephemeral resource, and pass it
-   only to an ephemeral context, such as a write-only argument (Terraform 1.11+). The example
-   above stores it in Google Secret Manager with `secret_data_wo`.
+   only to an ephemeral context, such as a write-only argument (Terraform 1.11+): AWS Secrets
+   Manager's `secret_string_wo`, Google Secret Manager's `secret_data_wo`, or any other secret
+   store's write-only argument. The example above uses AWS.
 
 A server imported with `terraform import` has its tokens in state until the next apply.
 The `postmark_server` data source and `postmark_webhook`'s `server_api_token` still store a token in state.
