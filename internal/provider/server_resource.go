@@ -18,6 +18,7 @@ var (
 	_ resource.Resource                = &serverResource{}
 	_ resource.ResourceWithConfigure   = &serverResource{}
 	_ resource.ResourceWithImportState = &serverResource{}
+	_ resource.ResourceWithModifyPlan  = &serverResource{}
 )
 
 func NewServerResource() resource.Resource {
@@ -43,6 +44,25 @@ func (r *serverResource) Configure(_ context.Context, req resource.ConfigureRequ
 func (r *serverResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Retrieve import ID and save to id attribute
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// ModifyPlan plans api_tokens as null when store_api_tokens is false. Without it,
+// UseStateForUnknown would plan the tokens already in state, and the apply that drops
+// them would fail as an inconsistent result.
+func (r *serverResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var store types.Bool
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("store_api_tokens"), &store)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if !store.IsNull() && !store.IsUnknown() && !store.ValueBool() {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("api_tokens"), types.ListNull(types.StringType))...)
+	}
 }
 
 func (r *serverResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -204,11 +224,20 @@ func mapServerResourceFromAPI(ctx context.Context, server *resource_server.Serve
 	server.Id = types.StringValue(strconv.FormatInt(res.ID, 10))
 	server.Name = types.StringValue(res.Name)
 
-	apiTokens, parseDiags := parseListType(ctx, server.ApiTokens, res.APITokens)
-	if parseDiags.HasError() {
-		return parseDiags
+	// Null means state from an earlier provider version or an import, which stored tokens.
+	if server.StoreApiTokens.IsNull() || server.StoreApiTokens.IsUnknown() {
+		server.StoreApiTokens = types.BoolValue(true)
 	}
-	server.ApiTokens = apiTokens
+
+	if server.StoreApiTokens.ValueBool() {
+		apiTokens, parseDiags := parseListType(ctx, server.ApiTokens, res.APITokens)
+		if parseDiags.HasError() {
+			return parseDiags
+		}
+		server.ApiTokens = apiTokens
+	} else {
+		server.ApiTokens = types.ListNull(types.StringType)
+	}
 
 	server.Color = types.StringValue(res.Color)
 	server.SmtpApiActivated = types.BoolValue(res.SMTPAPIActivated)
